@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitPro Academia — Sistema de Gestão</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+        <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="login-logo">FITPRO</div>
+            <div class="login-tagline">Sistema de Gestão de Academia</div>
+            <div class="login-error" id="login-error">Usuário ou senha incorretos.</div>
+            <div class="form-group">
+                <label>Usuário</label>
+                <input type="text" id="login-user" placeholder="admin" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+            </div>
+            <button class="btn btn-primary" onclick="doLogin()">ENTRAR</button>
+            <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:20px;">Credenciais padrão: <code
+                    style="color:var(--accent)">admin / admin123</code></p>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="app">
+        <header>
+            <div>
+                <span class="header-logo">FITPRO</span>
+                <span style="color:var(--muted);font-size:14px;margin-left:12px;">Academia & Gestão</span>
+            </div>
+            <div class="header-right">
+                <div class="user-badge">
+                    <div class="avatar" id="header-avatar">A</div>
+                    <span id="header-username">admin</span>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="doLogout()">Sair</button>
+            </div>
+        </header>
+
+        <main>
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card" data-icon="👥">
+                    <div class="stat-label">Total de Alunos</div>
+                    <div class="stat-value yellow" id="stat-total">0</div>
+                </div>
+                <div class="stat-card" data-icon="✅">
+                    <div class="stat-label">Ativos</div>
+                    <div class="stat-value green" id="stat-active">0</div>
+                </div>
+                <div class="stat-card" data-icon="❌">
+                    <div class="stat-label">Inativos</div>
+                    <div class="stat-value red" id="stat-inactive">0</div>
+                </div>
+                <div class="stat-card" data-icon="💰">
+                    <div class="stat-label">Receita Mensal (R$)</div>
+                    <div class="stat-value blue" id="stat-revenue">0</div>
+                </div>
+            </div>
+
+            <!-- Table Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">ALUNOS CADASTRADOS</span>
+                    <button class="btn btn-primary btn-sm" onclick="openModal()">+ Novo Aluno</button>
+                </div>
+
+                <div class="controls">
+                    <div class="search-box">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                            viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8" />
+                            <path d="M21 21l-4.35-4.35" />
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Buscar por nome, email ou telefone..."
+                            oninput="renderTable()">
+                    </div>
+                    <select class="filter" id="filter-status" onchange="renderTable()">
+                        <option value="">Todos os Status</option>
+                        <option value="Ativo">Ativo</option>
+                        <option value="Inativo">Inativo</option>
+                        <option value="Pendente">Pendente</option>
+                    </select>
+                    <select class="filter" id="filter-plan" onchange="renderTable()">
+                        <option value="">Todos os Planos</option>
+                        <option value="Básico">Básico</option>
+                        <option value="Intermediário">Intermediário</option>
+                        <option value="Premium">Premium</option>
+                        <option value="Semestral">Semestral</option>
+                        <option value="Anual">Anual</option>
+                    </select>
+                    <select class="filter" id="per-page" onchange="currentPage=1;renderTable()">
+                        <option value="10">10 / página</option>
+                        <option value="20">20 / página</option>
+                        <option value="50">50 / página</option>
+                    </select>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th onclick="sortBy('id')"># <span class="sort-icon">↕</span></th>
+                                <th onclick="sortBy('name')">Nome <span class="sort-icon">↕</span></th>
+                                <th onclick="sortBy('email')">Email <span class="sort-icon">↕</span></th>
+                                <th onclick="sortBy('phone')">Telefone <span class="sort-icon">↕</span></th>
+                                <th onclick="sortBy('plan')">Plano <span class="sort-icon">↕</span></th>
+                                <th onclick="sortBy('status')">Status <span class="sort-icon">↕</span></th>
+                                <th onclick="sortBy('joined')">Ingresso <span class="sort-icon">↕</span></th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <span id="pag-info">Mostrando 0 registros</span>
+                    <div class="page-btns" id="page-btns"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL ADD/EDIT -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <span class="modal-title" id="modal-title">NOVO ALUNO</span>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="form-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Nome Completo *</label>
+                        <input type="text" id="form-name" placeholder="Ex: João Silva">
+                    </div>
+                    <div class="form-group">
+                        <label>CPF</label>
+                        <input type="text" id="form-cpf" placeholder="000.000.000-00" oninput="maskCPF(this)">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" id="form-email" placeholder="email@exemplo.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Telefone</label>
+                        <input type="text" id="form-phone" placeholder="(00) 00000-0000" oninput="maskPhone(this)">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Plano *</label>
+                        <select id="form-plan">
+                            <option value="">Selecione...</option>
+                            <option value="Básico">Básico — R$ 80/mês</option>
+                            <option value="Intermediário">Intermediário — R$ 120/mês</option>
+                            <option value="Premium">Premium — R$ 180/mês</option>
+                            <option value="Semestral">Semestral — R$ 400/6m</option>
+                            <option value="Anual">Anual — R$ 700/ano</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Status *</label>
+                        <select id="form-status">
+                            <option value="Ativo">Ativo</option>
+                            <option value="Inativo">Inativo</option>
+                            <option value="Pendente">Pendente</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Data de Nascimento</label>
+                        <input type="date" id="form-birth">
+                    </div>
+                    <div class="form-group">
+                        <label>Objetivo</label>
+                        <select id="form-goal">
+                            <option value="">Selecione...</option>
+                            <option>Emagrecimento</option>
+                            <option>Hipertrofia</option>
+                            <option>Condicionamento</option>
+                            <option>Reabilitação</option>
+                            <option>Qualidade de Vida</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Observações</label>
+                    <textarea id="form-obs" rows="2" placeholder="Observações adicionais..."
+                        style="resize:vertical;"></textarea>
+                </div>
+                <div id="form-error" style="color:var(--red);font-size:13px;margin-top:4px;display:none;"></div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+                    <button class="btn btn-primary" onclick="saveAluno()">SALVAR ALUNO</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DELETE CONFIRM -->
+    <div class="confirm-overlay" id="confirm-overlay">
+        <div class="confirm-box">
+            <h3>EXCLUIR ALUNO?</h3>
+            <p>Esta ação não pode ser desfeita. O aluno será removido permanentemente do sistema.</p>
+            <div class="btns">
+                <button class="btn btn-outline" onclick="closeConfirm()">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">
+        <span class="toast-icon" id="toast-icon">✓</span>
+        <span id="toast-msg">Operação realizada.</span>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>
